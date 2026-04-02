@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MapQuiz</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0e12;
+    --surface: #16161d;
+    --surface2: #1e1e28;
+    --surface3: #26263a;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --accent: #6c63ff;
+    --accent2: #ff6b6b;
+    --accent3: #ffd93d;
+    --text: #f0f0f8;
+    --muted: rgba(240,240,248,0.45);
+    --success: #4ade80;
+    --danger: #f87171;
+    --warning: #fbbf24;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  h1,h2,h3,h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
+
+  /* NAV */
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    height: 60px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .nav-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; }
+  .nav-logo span { color: var(--accent); }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab {
+    padding: 6px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500;
+    background: none; border: none; color: var(--muted); cursor: pointer; transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .nav-tab.active { background: var(--accent); color: #fff; }
+  .nav-tab:hover:not(.active) { background: var(--surface3); color: var(--text); }
+
+  /* PAGES */
+  .page { display: none; padding: 2rem; max-width: 1400px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+  }
+  .card-title {
+    font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 1rem;
+  }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px; border-radius: var(--radius-sm);
+    font-size: 14px; font-weight: 500; cursor: pointer;
+    border: none; font-family: 'DM Sans', sans-serif; transition: all 0.18s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #7c75ff; transform: translateY(-1px); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { opacity: 0.85; }
+  .btn-success { background: var(--success); color: #000; }
+  .btn-success:hover { opacity: 0.85; }
+  .btn-ghost { background: var(--surface3); color: var(--text); border: 1px solid var(--border2); }
+  .btn-ghost:hover { background: var(--surface2); }
+  .btn-sm { padding: 5px 12px; font-size: 13px; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* INPUTS */
+  input[type=text], input[type=number], textarea, select {
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); padding: 9px 12px;
+    color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px;
+    outline: none; transition: border 0.2s; width: 100%;
+  }
+  input[type=text]:focus, textarea:focus, select:focus { border-color: var(--accent); }
+  input[type=color] { width: 40px; height: 32px; padding: 2px; border: 1px solid var(--border2); border-radius: var(--radius-sm); cursor: pointer; background: var(--surface2); }
+  label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .field { margin-bottom: 1rem; }
+
+  /* UPLOAD ZONE */
+  .upload-zone {
+    border: 2px dashed var(--border2); border-radius: var(--radius);
+    padding: 2rem; text-align: center; cursor: pointer; transition: all 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .upload-zone:hover, .upload-zone.drag-over { border-color: var(--accent); background: rgba(108,99,255,0.05); }
+  .upload-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  .upload-zone .uz-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+  .upload-zone .uz-label { font-size: 14px; color: var(--muted); }
+  .upload-zone .uz-preview { max-height: 180px; max-width: 100%; border-radius: 8px; margin-top: 1rem; }
+
+  /* GRID LAYOUTS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+  .stack { display: flex; flex-direction: column; gap: 1rem; }
+
+  /* BADGE */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600;
+  }
+  .badge-success { background: rgba(74,222,128,0.15); color: var(--success); }
+  .badge-danger { background: rgba(248,113,113,0.15); color: var(--danger); }
+  .badge-warning { background: rgba(251,191,36,0.15); color: var(--warning); }
+  .badge-neutral { background: var(--surface3); color: var(--muted); }
+
+  /* DIVIDER */
+  .divider { height: 1px; background: var(--border); margin: 1.5rem 0; }
+
+  /* ADMIN: ICON ITEM */
+  .icon-item {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px 12px; position: relative;
+  }
+  .icon-item img { width: 44px; height: 44px; object-fit: contain; border-radius: 6px; background: var(--surface3); }
+  .icon-item .icon-meta { flex: 1; min-width: 0; }
+  .icon-item .icon-name { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+  .icon-item .icon-answer { font-size: 12px; color: var(--muted); }
+  .icon-item .icon-remove { cursor: pointer; color: var(--danger); font-size: 18px; line-height: 1; padding: 4px; }
+
+  /* PLAYER ATTEMPTS TABLE */
+  .attempts-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .attempts-table th {
+    text-align: left; padding: 8px 12px; font-size: 11px;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  .attempts-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .attempts-table tr:last-child td { border-bottom: none; }
+  .attempts-table tr:hover td { background: var(--surface2); }
+
+  /* PLAY AREA */
+  #play-page { padding: 0; }
+  .play-wrapper {
+    min-height: 100vh; display: flex; flex-direction: column;
+  }
+  .play-header {
+    padding: 1rem 1.5rem; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .play-body {
+    flex: 1; display: flex; gap: 0; overflow: hidden;
+  }
+  .play-map-area {
+    flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
+    padding: 1.5rem; overflow: hidden;
+  }
+  .map-canvas {
+    position: relative; display: inline-block; max-width: 100%; max-height: calc(100vh - 200px);
+  }
+  .map-canvas img { display: block; max-width: 100%; max-height: calc(100vh - 200px); border-radius: 8px; user-select: none; }
+  .drop-target {
+    position: absolute; display: flex; align-items: center; justify-content: center;
+    border: 2px dashed rgba(255,255,255,0.3); border-radius: 8px; cursor: crosshair;
+    transition: all 0.2s; font-size: 11px; color: rgba(255,255,255,0.5); text-align: center;
+    overflow: hidden;
+  }
+  .drop-target.drag-over { border-color: var(--accent); background: rgba(108,99,255,0.15); transform: scale(1.02); }
+  .drop-target.placed { border-style: solid; border-color: rgba(255,255,255,0.4); background: rgba(255,255,255,0.05); }
+  .drop-target .placed-icon { width: 85%; height: 85%; object-fit: contain; }
+
+  .play-sidebar {
+    width: 220px; border-left: 1px solid var(--border); padding: 1.25rem; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 1rem;
+  }
+  .play-sidebar-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 600; }
+
+  /* DRAGGABLE ICONS IN SIDEBAR */
+  .drag-icon {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 10px; background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); cursor: grab; transition: all 0.15s; user-select: none;
+  }
+  .drag-icon:active { cursor: grabbing; }
+  .drag-icon.used { opacity: 0.35; pointer-events: none; }
+  .drag-icon img { width: 52px; height: 52px; object-fit: contain; pointer-events: none; }
+  .drag-icon .drag-label { font-size: 11px; text-align: center; color: var(--muted); line-height: 1.3; pointer-events: none; }
+  .drag-icon:hover:not(.used) { border-color: var(--accent); transform: translateY(-2px); }
+
+  /* PLAYER FORM */
+  .player-form {
+    display: flex; flex-direction: column; gap: 0.75rem;
+    padding: 1rem; background: var(--surface); border-top: 1px solid var(--border);
+  }
+  .player-form input { background: var(--surface2); }
+
+  /* LOGO AREA */
+  .logo-strip {
+    display: flex; align-items: center; justify-content: center; gap: 1.5rem;
+    padding: 0.75rem 1.5rem; border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .logo-strip img { height: 36px; object-fit: contain; opacity: 0.8; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 2rem; right: 2rem; z-index: 9999;
+    background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius);
+    padding: 0.75rem 1.25rem; font-size: 14px; display: flex; align-items: center; gap: 8px;
+    transform: translateY(100px); opacity: 0; transition: all 0.3s; max-width: 320px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-color: var(--success); }
+  .toast.error { border-color: var(--danger); }
+
+  /* MODAL */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200;
+    display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px);
+  }
+  .modal-backdrop.hidden { display: none; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius);
+    padding: 2rem; max-width: 520px; width: 90%; max-height: 90vh; overflow-y: auto;
+  }
+  .modal h3 { margin-bottom: 1.25rem; }
+
+  /* CUSTOMIZATION PREVIEW */
+  .color-row { display: flex; align-items: center; gap: 10px; }
+  .color-label { font-size: 13px; flex: 1; }
+
+  /* SCORE SECTION */
+  .score-display {
+    text-align: center; padding: 2rem;
+  }
+  .score-display .score-num { font-size: 4rem; font-family: 'Syne', sans-serif; font-weight: 800; }
+  .score-display .score-label { color: var(--muted); font-size: 14px; }
+
+  /* SECTION HEADER */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;
+  }
+  .section-header h2 { font-size: 1.1rem; }
+
+  /* STATUS INDICATOR */
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px;
+  }
+  .status-dot.active { background: var(--success); box-shadow: 0 0 6px var(--success); }
+  .status-dot.inactive { background: var(--muted); }
+
+  /* COPY LINK */
+  .copy-link-row {
+    display: flex; gap: 8px; align-items: center;
+  }
+  .copy-link-row input { font-size: 12px; color: var(--muted); }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .play-body { flex-direction: column; }
+    .play-sidebar { width: 100%; border-left: none; border-top: 1px solid var(--border); flex-direction: row; flex-wrap: wrap; }
+    .play-map-area { padding: 1rem; }
+  }
+
+  /* DRAG GHOST */
+  .drag-ghost {
+    position: fixed; pointer-events: none; z-index: 9999;
+    width: 60px; height: 60px; opacity: 0.85;
+    transform: translate(-50%, -50%);
+  }
+
+  /* TABS */
+  .tab-row { display: flex; gap: 4px; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0; }
+  .tab-btn {
+    padding: 8px 16px; background: none; border: none; border-bottom: 2px solid transparent;
+    color: var(--muted); font-size: 14px; cursor: pointer; font-family: 'DM Sans', sans-serif;
+    font-weight: 500; margin-bottom: -1px; transition: all 0.2s;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* HELP TEXT */
+  .help { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* EMPTY STATE */
+  .empty-state { text-align: center; padding: 3rem; color: var(--muted); }
+  .empty-state .es-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+  .empty-state p { font-size: 14px; }
+
+  /* ANSWER REVEAL */
+  .answer-item {
+    display: flex; align-items: center; gap: 10px; padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .answer-item:last-child { border-bottom: none; }
+  .answer-item img { width: 36px; height: 36px; object-fit: contain; }
+  .answer-item .ans-name { font-size: 13px; font-weight: 500; flex: 1; }
+  .answer-item .ans-placed { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- DRAG GHOST -->
+<img id="drag-ghost" class="drag-ghost" style="display:none" />
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- MODAL for marking attempts -->
+<div class="modal-backdrop hidden" id="mark-modal">
+  <div class="modal">
+    <h3 id="mark-modal-title">Review Attempt</h3>
+    <div id="mark-modal-body"></div>
+    <div style="display:flex;gap:8px;margin-top:1.5rem;justify-content:flex-end;">
+      <button class="btn btn-ghost" onclick="closeMarkModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="markAttempt('wrong')">&#10008; Mark Wrong</button>
+      <button class="btn btn-success" onclick="markAttempt('correct')">&#10004; Mark Correct</button>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo">Map<span>Quiz</span></div>
+  <div class="nav-tabs" id="nav-tabs">
+    <button class="nav-tab active" onclick="switchMainPage('admin')">&#9881; Admin</button>
+    <button class="nav-tab" onclick="switchMainPage('play')">&#9654; Player View</button>
+  </div>
+</nav>
+
+<!-- ADMIN PAGE -->
+<div class="page active" id="admin-page">
+  <div class="tab-row">
+    <button class="tab-btn active" onclick="switchTab('setup')">Setup</button>
+    <button class="tab-btn" onclick="switchTab('customize')">Appearance</button>
+    <button class="tab-btn" onclick="switchTab('attempts')">Player Attempts <span id="attempt-count-badge"></span></button>
+    <button class="tab-btn" onclick="switchTab('share')">Share</button>
+  </div>
+
+  <!-- SETUP TAB -->
+  <div class="tab-content active" id="tab-setup">
+    <div class="grid-2" style="gap:2rem;">
+      <!-- LEFT: Map + Game -->
+      <div class="stack">
+        <div class="card">
+          <div class="card-title">Game Details</div>
+          <div class="field">
+            <label>Game Title</label>
+            <input type="text" id="game-title" placeholder="e.g. US Geography Challenge" />
+          </div>
+          <div class="field">
+            <label>Instructions shown to players</label>
+            <textarea id="game-instructions" rows="2" placeholder="Drag each icon to the correct location on the map..."></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Map Image</div>
+          <div class="upload-zone" id="map-upload-zone">
+            <input type="file" accept="image/*" onchange="handleMapUpload(this)" />
+            <div class="uz-icon">&#128506;</div>
+            <div class="uz-label">Drop your map image here or click to browse</div>
+            <img id="map-preview" class="uz-preview" style="display:none" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-header" style="margin-bottom:0.75rem;">
+            <div class="card-title" style="margin:0;">Drop Zones on Map</div>
+            <button class="btn btn-ghost btn-sm" onclick="openAddZoneHelp()">&#43; Add Zone</button>
+          </div>
+          <p class="help" style="margin-bottom:1rem;">After uploading a map, click "Add Zone" then click and drag on the map preview to define a drop region. Give it a label (e.g. "New York").</p>
+          <div id="zones-list" class="stack"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Icons -->
+      <div class="stack">
+        <div class="card">
+          <div class="section-header" style="margin-bottom:0.75rem;">
+            <div class="card-title" style="margin:0;">Icons / Items to Place</div>
+            <button class="btn btn-primary btn-sm" onclick="document.getElementById('icon-file-input').click()">&#43; Add Icon</button>
+          </div>
+          <input type="file" id="icon-file-input" accept="image/*" style="display:none" multiple onchange="handleIconUpload(this)" />
+          <p class="help" style="margin-bottom:1rem;">Upload PNG/SVG icons. For each icon, set its name and the correct drop zone answer.</p>
+          <div id="icons-list" class="stack"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Timer (optional)</div>
+          <div class="field">
+            <label>Time limit per game (seconds, 0 = no limit)</label>
+            <input type="number" id="timer-seconds" value="0" min="0" max="600" />
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button class="btn btn-ghost" onclick="resetGame()">Reset All</button>
+          <button class="btn btn-primary" onclick="saveGame()">&#128190; Save Game Config</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zone editor modal area (inline on map) -->
+    <div id="zone-editor-area" style="display:none;margin-top:2rem;">
+      <div class="card">
+        <div class="card-title">Draw Drop Zones on Map</div>
+        <p class="help" style="margin-bottom:1rem;">Click and drag on the map to draw a drop zone. Then name it below and click Add Zone.</p>
+        <div style="position:relative;display:inline-block;max-width:100%;">
+          <img id="zone-editor-map" style="max-width:100%;display:block;border-radius:8px;user-select:none;" />
+          <canvas id="zone-canvas" style="position:absolute;top:0;left:0;cursor:crosshair;border-radius:8px;"></canvas>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:1rem;flex-wrap:wrap;">
+          <input type="text" id="new-zone-name" placeholder="Zone name (e.g. New York)" style="max-width:220px;" />
+          <button class="btn btn-primary btn-sm" onclick="addDrawnZone()">Add This Zone</button>
+          <button class="btn btn-ghost btn-sm" onclick="closeZoneEditor()">Done</button>
+        </div>
+        <p class="help" id="zone-draw-hint" style="margin-top:6px;">Draw a rectangle on the map above.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOMIZE TAB -->
+  <div class="tab-content" id="tab-customize">
+    <div class="grid-2">
+      <div class="stack">
+        <div class="card">
+          <div class="card-title">Colours</div>
+          <div class="stack">
+            <div class="color-row">
+              <div class="color-label">Background colour</div>
+              <input type="color" id="c-bg" value="#0e0e12" onchange="applyCustomization()" />
+            </div>
+            <div class="color-row">
+              <div class="color-label">Header colour</div>
+              <input type="color" id="c-header" value="#16161d" onchange="applyCustomization()" />
+            </div>
+            <div class="color-row">
+              <div class="color-label">Sidebar colour</div>
+              <input type="color" id="c-sidebar" value="#16161d" onchange="applyCustomization()" />
+            </div>
+            <div class="color-row">
+              <div class="color-label">Accent colour</div>
+              <input type="color" id="c-accent" value="#6c63ff" onchange="applyCustomization()" />
+            </div>
+            <div class="color-row">
+              <div class="color-label">Text colour</div>
+              <input type="color" id="c-text" value="#f0f0f8" onchange="applyCustomization()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Typography</div>
+          <div class="field">
+            <label>Heading font (Google Fonts name)</label>
+            <input type="text" id="font-heading" value="Syne" placeholder="e.g. Bebas Neue" onchange="applyCustomization()" />
+          </div>
+          <div class="field">
+            <label>Body font (Google Fonts name)</label>
+            <input type="text" id="font-body" value="DM Sans" placeholder="e.g. Inter" onchange="applyCustomization()" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Sponsor Logos</div>
+          <p class="help" style="margin-bottom:1rem;">These appear in a strip at the bottom of the player screen.</p>
+          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('logo-file-input').click()">&#43; Upload Logo</button>
+          <input type="file" id="logo-file-input" accept="image/*" multiple style="display:none" onchange="handleLogoUpload(this)" />
+          <div id="logos-list" class="stack" style="margin-top:1rem;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Live Preview</div>
+        <div id="customize-preview" style="border:1px solid var(--border2);border-radius:var(--radius);overflow:hidden;font-size:13px;">
+          <div id="prev-header" style="padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+            <span id="prev-title" style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;">Game Title</span>
+            <span style="font-size:11px;color:var(--muted);">Time: 2:00</span>
+          </div>
+          <div style="display:flex;min-height:200px;">
+            <div id="prev-map" style="flex:1;background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;">Map Area</div>
+            <div id="prev-sidebar" style="width:100px;background:var(--surface);border-left:1px solid var(--border);padding:10px;display:flex;flex-direction:column;gap:6px;">
+              <div style="font-size:9px;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:4px;">Icons</div>
+              <div style="width:100%;height:50px;background:var(--surface2);border:1px solid var(--border2);border-radius:6px;"></div>
+              <div style="width:100%;height:50px;background:var(--surface2);border:1px solid var(--border2);border-radius:6px;"></div>
+            </div>
+          </div>
+          <div id="prev-logos" style="padding:8px 16px;border-top:1px solid var(--border);display:flex;gap:12px;align-items:center;min-height:40px;">
+            <span style="font-size:10px;color:var(--muted);">Sponsor logos appear here</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ATTEMPTS TAB -->
+  <div class="tab-content" id="tab-attempts">
+    <div class="section-header">
+      <h2>Player Attempts</h2>
+      <button class="btn btn-ghost btn-sm" onclick="loadAttempts()">&#8635; Refresh</button>
+    </div>
+    <div class="card">
+      <div id="attempts-container">
+        <div class="empty-state">
+          <div class="es-icon">&#128203;</div>
+          <p>No attempts yet. Share the player link to get started!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHARE TAB -->
+  <div class="tab-content" id="tab-share">
+    <div class="grid-2">
+      <div class="stack">
+        <div class="card">
+          <div class="card-title">Game Status</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:1.25rem;">
+            <span class="status-dot" id="status-dot"></span>
+            <span id="status-text" style="font-size:14px;">No game configured</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-success btn-sm" onclick="setGameActive(true)">&#9654; Activate Game</button>
+            <button class="btn btn-danger btn-sm" onclick="setGameActive(false)">&#9646;&#9646; Deactivate</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Player Link</div>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:1rem;">Share this link with players. They can open it on any device.</p>
+          <div class="copy-link-row">
+            <input type="text" id="share-link" readonly value="Save the game first to generate a link" />
+            <button class="btn btn-primary btn-sm" onclick="copyShareLink()">Copy</button>
+          </div>
+          <p class="help" style="margin-top:8px;">This is the current page URL with <code>?play=1</code> appended. Players open this link.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Instructions</div>
+        <div class="stack" style="font-size:13px;color:var(--muted);line-height:1.8;">
+          <p>1. Set up your game in the <strong style="color:var(--text)">Setup</strong> tab — upload a map, add icons, and draw drop zones.</p>
+          <p>2. Customise the look in the <strong style="color:var(--text)">Appearance</strong> tab.</p>
+          <p>3. Click <strong style="color:var(--text)">Save Game Config</strong> to publish.</p>
+          <p>4. Activate the game here, then copy and share the player link.</p>
+          <p>5. Review player attempts in the <strong style="color:var(--text)">Player Attempts</strong> tab and mark them correct or wrong.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PLAY PAGE -->
+<div class="page" id="play-page">
+  <div class="play-wrapper" id="play-wrapper">
+    <div class="play-header" id="play-header">
+      <div>
+        <div id="play-title" style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem;">Loading...</div>
+        <div id="play-instructions" style="font-size:12px;color:var(--muted);margin-top:2px;"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div id="play-timer" style="display:none;font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;color:var(--accent3);"></div>
+        <button class="btn btn-primary btn-sm" onclick="submitAttempt()" id="submit-btn">Submit Answers</button>
+      </div>
+    </div>
+
+    <div class="play-body">
+      <div class="play-map-area" id="play-map-area">
+        <div id="no-game-msg" class="empty-state">
+          <div class="es-icon">&#128506;</div>
+          <p>No active game. Ask the organiser to activate the game and share a valid link.</p>
+        </div>
+        <div class="map-canvas" id="map-canvas" style="display:none;">
+          <img id="play-map-img" alt="Map" draggable="false" />
+        </div>
+      </div>
+
+      <div class="play-sidebar" id="play-sidebar">
+        <div class="play-sidebar-title">Drag these onto the map</div>
+        <div id="play-icons-list" class="stack"></div>
+      </div>
+    </div>
+
+    <div id="player-form-area" class="player-form" style="display:none;">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input type="text" id="player-name" placeholder="Your name" style="max-width:200px;" />
+        <button class="btn btn-primary" onclick="submitAttempt()">&#9654; Submit My Answers</button>
+      </div>
+    </div>
+
+    <div class="logo-strip" id="play-logo-strip" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- RESULTS PAGE (shown after submission) -->
+<div class="page" id="results-page">
+  <div style="max-width:500px;margin:4rem auto;text-align:center;">
+    <div class="card">
+      <div id="results-content">
+        <div class="score-display">
+          <div id="res-score" class="score-num" style="color:var(--accent);">-/-</div>
+          <div class="score-label">placements made</div>
+        </div>
+        <div class="divider"></div>
+        <div id="res-breakdown" class="stack" style="text-align:left;"></div>
+        <div class="divider"></div>
+        <p style="font-size:13px;color:var(--muted);">Your answers have been submitted! The organiser will review and score them.</p>
+        <button class="btn btn-primary" style="margin-top:1rem;width:100%;" onclick="playAgain()">Play Again</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+// STATE
+// =====================================================================
+const STATE = {
+  gameConfig: null,
+  icons: [],       // {id, name, answer, dataUrl}
+  zones: [],       // {id, name, x, y, w, h} — percentages relative to map
+  logos: [],       // {dataUrl}
+  customization: {
+    bg: '#0e0e12', header: '#16161d', sidebar: '#16161d',
+    accent: '#6c63ff', text: '#f0f0f8',
+    fontHeading: 'Syne', fontBody: 'DM Sans'
+  },
+  mapDataUrl: null,
+  isActive: false,
+  attempts: [],
+  // Play state
+  placements: {},  // iconId -> zoneId
+  dragIconId: null,
+  timerInterval: null,
+  timeLeft: 0,
+  currentAttemptId: null,
+};
+
+// Zone drawing state
+let zoneDrawing = false, zoneStart = null, zoneRect = null;
+
+// =====================================================================
+// STORAGE HELPERS
+// =====================================================================
+async function saveToStorage(key, val) {
+  try { await window.storage.set(key, JSON.stringify(val)); } catch(e) { console.error('storage set', e); }
+}
+async function loadFromStorage(key) {
+  try {
+    const r = await window.storage.get(key);
+    return r ? JSON.parse(r.value) : null;
+  } catch(e) { return null; }
+}
+async function deleteFromStorage(key) {
+  try { await window.storage.delete(key); } catch(e) {}
+}
+
+// =====================================================================
+// TOAST
+// =====================================================================
+function toast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// =====================================================================
+// PAGE ROUTING
+// =====================================================================
+function switchMainPage(p) {
+  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById(p + '-page').classList.add('active');
+  document.querySelectorAll('.nav-tab')[p === 'admin' ? 0 : 1].classList.add('active');
+  if (p === 'play') initPlayPage();
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'attempts') loadAttempts();
+  if (name === 'share') updateShareTab();
+}
+
+// =====================================================================
+// ADMIN: MAP UPLOAD
+// =====================================================================
+function handleMapUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    STATE.mapDataUrl = e.target.result;
+    const prev = document.getElementById('map-preview');
+    prev.src = e.target.result;
+    prev.style.display = 'block';
+    document.querySelector('#map-upload-zone .uz-icon').style.display = 'none';
+    document.querySelector('#map-upload-zone .uz-label').style.display = 'none';
+    // Update zone editor
+    document.getElementById('zone-editor-map').src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// =====================================================================
+// ADMIN: ZONE EDITOR
+// =====================================================================
+function openAddZoneHelp() {
+  if (!STATE.mapDataUrl) { toast('Upload a map image first', 'error'); return; }
+  const area = document.getElementById('zone-editor-area');
+  area.style.display = 'block';
+  area.scrollIntoView({ behavior: 'smooth' });
+  setupZoneCanvas();
+}
+function closeZoneEditor() {
+  document.getElementById('zone-editor-area').style.display = 'none';
+}
+function setupZoneCanvas() {
+  const img = document.getElementById('zone-editor-map');
+  const canvas = document.getElementById('zone-canvas');
+  const resize = () => {
+    canvas.width = img.offsetWidth;
+    canvas.height = img.offsetHeight;
+    redrawZones();
+  };
+  img.onload = resize;
+  if (img.complete) resize();
+
+  canvas.onmousedown = e => {
+    const r = canvas.getBoundingClientRect();
+    zoneStart = { x: e.clientX - r.left, y: e.clientY - r.top };
+    zoneDrawing = true;
+    zoneRect = null;
+  };
+  canvas.onmousemove = e => {
+    if (!zoneDrawing) return;
+    const r = canvas.getBoundingClientRect();
+    const cx = e.clientX - r.left, cy = e.clientY - r.top;
+    zoneRect = {
+      x: Math.min(zoneStart.x, cx), y: Math.min(zoneStart.y, cy),
+      w: Math.abs(cx - zoneStart.x), h: Math.abs(cy - zoneStart.y)
+    };
+    redrawZones();
+    const ctx = canvas.getContext('2d');
+    ctx.strokeStyle = '#6c63ff'; ctx.lineWidth = 2; ctx.setLineDash([6,3]);
+    ctx.strokeRect(zoneRect.x, zoneRect.y, zoneRect.w, zoneRect.h);
+    ctx.fillStyle = 'rgba(108,99,255,0.12)';
+    ctx.fillRect(zoneRect.x, zoneRect.y, zoneRect.w, zoneRect.h);
+  };
+  canvas.onmouseup = () => {
+    zoneDrawing = false;
+    if (zoneRect && zoneRect.w > 10 && zoneRect.h > 10) {
+      document.getElementById('zone-draw-hint').textContent = 'Zone drawn! Enter a name and click "Add This Zone".';
+    }
+  };
+}
+function redrawZones() {
+  const canvas = document.getElementById('zone-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  STATE.zones.forEach(z => {
+    const x = z.x / 100 * canvas.width, y = z.y / 100 * canvas.height;
+    const w = z.w / 100 * canvas.width, h = z.h / 100 * canvas.height;
+    ctx.strokeStyle = 'rgba(108,99,255,0.7)'; ctx.lineWidth = 1.5; ctx.setLineDash([]);
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(108,99,255,0.1)';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#fff'; ctx.font = '12px DM Sans'; ctx.fillText(z.name, x + 4, y + 14);
+  });
+}
+function addDrawnZone() {
+  const name = document.getElementById('new-zone-name').value.trim();
+  if (!name) { toast('Enter a zone name', 'error'); return; }
+  if (!zoneRect || zoneRect.w < 10) { toast('Draw a rectangle on the map first', 'error'); return; }
+  const canvas = document.getElementById('zone-canvas');
+  const zone = {
+    id: 'z_' + Date.now(),
+    name,
+    x: zoneRect.x / canvas.width * 100,
+    y: zoneRect.y / canvas.height * 100,
+    w: zoneRect.w / canvas.width * 100,
+    h: zoneRect.h / canvas.height * 100,
+  };
+  STATE.zones.push(zone);
+  document.getElementById('new-zone-name').value = '';
+  zoneRect = null;
+  redrawZones();
+  renderZonesList();
+  updateIconAnswerSelects();
+  toast('Zone "' + name + '" added!');
+  document.getElementById('zone-draw-hint').textContent = 'Draw another rectangle to add more zones.';
+}
+function removeZone(id) {
+  STATE.zones = STATE.zones.filter(z => z.id !== id);
+  renderZonesList();
+  updateIconAnswerSelects();
+  redrawZones();
+}
+function renderZonesList() {
+  const list = document.getElementById('zones-list');
+  if (!STATE.zones.length) {
+    list.innerHTML = '<p class="help">No zones defined yet.</p>';
+    return;
+  }
+  list.innerHTML = STATE.zones.map(z =>
+    `<div class="icon-item">
+      <div class="icon-meta">
+        <div class="icon-name">${z.name}</div>
+        <div class="icon-answer">Position: ${z.x.toFixed(1)}%, ${z.y.toFixed(1)}% &nbsp;|&nbsp; Size: ${z.w.toFixed(1)}% × ${z.h.toFixed(1)}%</div>
+      </div>
+      <span class="icon-remove" onclick="removeZone('${z.id}')">&#215;</span>
+    </div>`
+  ).join('');
+}
+
+// =====================================================================
+// ADMIN: ICONS
+// =====================================================================
+function handleIconUpload(input) {
+  const files = Array.from(input.files);
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const icon = {
+        id: 'i_' + Date.now() + '_' + Math.random().toString(36).slice(2),
+        name: file.name.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' '),
+        answer: '',
+        dataUrl: e.target.result
+      };
+      STATE.icons.push(icon);
+      renderIconsList();
+    };
+    reader.readAsDataURL(file);
+  });
+  input.value = '';
+}
+function removeIcon(id) {
+  STATE.icons = STATE.icons.filter(i => i.id !== id);
+  renderIconsList();
+}
+function renderIconsList() {
+  const list = document.getElementById('icons-list');
+  if (!STATE.icons.length) {
+    list.innerHTML = '<p class="help">No icons added yet.</p>';
+    return;
+  }
+  list.innerHTML = STATE.icons.map(icon =>
+    `<div class="icon-item" id="icon-item-${icon.id}">
+      <img src="${icon.dataUrl}" alt="${icon.name}" />
+      <div class="icon-meta">
+        <div class="field" style="margin-bottom:4px;">
+          <input type="text" value="${icon.name}" placeholder="Icon name" style="font-size:12px;padding:5px 8px;"
+            onchange="updateIconName('${icon.id}', this.value)" />
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <select onchange="updateIconAnswer('${icon.id}', this.value)" style="font-size:12px;padding:5px 8px;">
+            <option value="">-- Select correct zone --</option>
+            ${STATE.zones.map(z =>
+              `<option value="${z.id}" ${icon.answer === z.id ? 'selected' : ''}>${z.name}</option>`
+            ).join('')}
+          </select>
+        </div>
+      </div>
+      <span class="icon-remove" onclick="removeIcon('${icon.id}')">&#215;</span>
+    </div>`
+  ).join('');
+}
+function updateIconName(id, val) {
+  const icon = STATE.icons.find(i => i.id === id);
+  if (icon) icon.name = val;
+}
+function updateIconAnswer(id, val) {
+  const icon = STATE.icons.find(i => i.id === id);
+  if (icon) icon.answer = val;
+}
+function updateIconAnswerSelects() { renderIconsList(); }
+
+// =====================================================================
+// ADMIN: LOGOS
+// =====================================================================
+function handleLogoUpload(input) {
+  const files = Array.from(input.files);
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      STATE.logos.push({ id: 'l_' + Date.now() + Math.random(), dataUrl: e.target.result });
+      renderLogosList();
+    };
+    reader.readAsDataURL(file);
+  });
+  input.value = '';
+}
+function removeLogo(id) {
+  STATE.logos = STATE.logos.filter(l => l.id !== id);
+  renderLogosList();
+}
+function renderLogosList() {
+  const list = document.getElementById('logos-list');
+  if (!STATE.logos.length) { list.innerHTML = ''; return; }
+  list.innerHTML = STATE.logos.map(l =>
+    `<div class="icon-item">
+      <img src="${l.dataUrl}" style="height:36px;width:auto;max-width:80px;" />
+      <div class="icon-meta"><span style="font-size:12px;color:var(--muted);">Sponsor logo</span></div>
+      <span class="icon-remove" onclick="removeLogo('${l.id}')">&#215;</span>
+    </div>`
+  ).join('');
+}
+
+// =====================================================================
+// ADMIN: CUSTOMIZATION
+// =====================================================================
+function applyCustomization() {
+  STATE.customization.bg = document.getElementById('c-bg').value;
+  STATE.customization.header = document.getElementById('c-header').value;
+  STATE.customization.sidebar = document.getElementById('c-sidebar').value;
+  STATE.customization.accent = document.getElementById('c-accent').value;
+  STATE.customization.text = document.getElementById('c-text').value;
+  STATE.customization.fontHeading = document.getElementById('font-heading').value || 'Syne';
+  STATE.customization.fontBody = document.getElementById('font-body').value || 'DM Sans';
+
+  // Update preview
+  document.getElementById('prev-header').style.background = STATE.customization.header;
+  document.getElementById('prev-sidebar').style.background = STATE.customization.sidebar;
+  document.getElementById('prev-map').style.background = STATE.customization.bg;
+  document.getElementById('prev-title').style.color = STATE.customization.text;
+}
+
+// =====================================================================
+// ADMIN: SAVE GAME
+// =====================================================================
+async function saveGame() {
+  const title = document.getElementById('game-title').value.trim();
+  if (!title) { toast('Enter a game title', 'error'); return; }
+  if (!STATE.mapDataUrl) { toast('Upload a map image', 'error'); return; }
+  if (!STATE.zones.length) { toast('Define at least one drop zone on the map', 'error'); return; }
+  if (!STATE.icons.length) { toast('Add at least one icon', 'error'); return; }
+  const unconfigured = STATE.icons.filter(i => !i.answer);
+  if (unconfigured.length) { toast(`Set a correct zone for: ${unconfigured.map(i=>i.name).join(', ')}`, 'error'); return; }
+
+  const config = {
+    title,
+    instructions: document.getElementById('game-instructions').value.trim() || 'Drag each icon to the correct location on the map.',
+    mapDataUrl: STATE.mapDataUrl,
+    icons: STATE.icons,
+    zones: STATE.zones,
+    logos: STATE.logos,
+    customization: STATE.customization,
+    timerSeconds: parseInt(document.getElementById('timer-seconds').value) || 0,
+    isActive: STATE.isActive,
+    savedAt: new Date().toISOString(),
+  };
+
+  await saveToStorage('mapquiz-config', config);
+  STATE.gameConfig = config;
+  toast('Game saved successfully!');
+  updateShareTab();
+}
+
+// =====================================================================
+// ADMIN: GAME ACTIVE
+// =====================================================================
+async function setGameActive(val) {
+  STATE.isActive = val;
+  const cfg = await loadFromStorage('mapquiz-config');
+  if (cfg) {
+    cfg.isActive = val;
+    await saveToStorage('mapquiz-config', cfg);
+    STATE.gameConfig = cfg;
+  }
+  updateShareTab();
+  toast(val ? 'Game is now LIVE' : 'Game deactivated');
+}
+function updateShareTab() {
+  const dot = document.getElementById('status-dot');
+  const txt = document.getElementById('status-text');
+  const link = document.getElementById('share-link');
+  const isActive = STATE.gameConfig ? STATE.gameConfig.isActive : false;
+  dot.className = 'status-dot ' + (isActive ? 'active' : 'inactive');
+  txt.textContent = STATE.gameConfig
+    ? (isActive ? 'Game is LIVE — players can join' : 'Game is saved but not active')
+    : 'No game configured yet — save one first';
+  const url = window.location.href.split('?')[0] + '?play=1';
+  link.value = STATE.gameConfig ? url : 'Save the game first to generate a link';
+}
+function copyShareLink() {
+  const v = document.getElementById('share-link').value;
+  if (v.startsWith('Save')) { toast('Save the game first', 'error'); return; }
+  navigator.clipboard.writeText(v).then(() => toast('Link copied!')).catch(() => {
+    document.getElementById('share-link').select();
+    document.execCommand('copy');
+    toast('Link copied!');
+  });
+}
+
+// =====================================================================
+// ADMIN: ATTEMPTS
+// =====================================================================
+async function loadAttempts() {
+  const keys = await window.storage.list('mapquiz-attempt-');
+  const all = [];
+  for (const key of (keys?.keys || [])) {
+    const data = await loadFromStorage(key);
+    if (data) all.push({ key, ...data });
+  }
+  all.sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
+  STATE.attempts = all;
+  renderAttempts();
+  const badge = document.getElementById('attempt-count-badge');
+  badge.innerHTML = all.length ? `<span class="badge badge-neutral" style="margin-left:6px;">${all.length}</span>` : '';
+}
+function renderAttempts() {
+  const container = document.getElementById('attempts-container');
+  if (!STATE.attempts.length) {
+    container.innerHTML = `<div class="empty-state"><div class="es-icon">&#128203;</div><p>No attempts yet.</p></div>`;
+    return;
+  }
+  const cfg = STATE.gameConfig;
+  container.innerHTML = `<table class="attempts-table">
+    <thead><tr>
+      <th>Player</th><th>Submitted</th><th>Placements</th><th>Result</th><th>Action</th>
+    </tr></thead>
+    <tbody>
+    ${STATE.attempts.map(a => {
+      const count = Object.keys(a.placements || {}).length;
+      const total = cfg ? cfg.icons.length : '?';
+      const resultBadge = a.result === 'correct'
+        ? '<span class="badge badge-success">&#10004; Correct</span>'
+        : a.result === 'wrong'
+        ? '<span class="badge badge-danger">&#10008; Wrong</span>'
+        : '<span class="badge badge-warning">Pending</span>';
+      return `<tr>
+        <td><strong>${a.playerName || 'Anonymous'}</strong></td>
+        <td style="color:var(--muted);font-size:12px;">${new Date(a.submittedAt).toLocaleString()}</td>
+        <td>${count}/${total}</td>
+        <td>${resultBadge}</td>
+        <td><button class="btn btn-ghost btn-sm" onclick="openMarkModal('${a.key}')">Review</button></td>
+      </tr>`;
+    }).join('')}
+    </tbody>
+  </table>`;
+}
+
+let markingKey = null;
+function openMarkModal(key) {
+  markingKey = key;
+  const attempt = STATE.attempts.find(a => a.key === key);
+  const cfg = STATE.gameConfig;
+  if (!attempt || !cfg) { toast('Could not load attempt', 'error'); return; }
+
+  document.getElementById('mark-modal-title').textContent = `Review: ${attempt.playerName || 'Anonymous'}`;
+  const placements = attempt.placements || {};
+  const body = cfg.icons.map(icon => {
+    const placedZoneId = placements[icon.id];
+    const placedZone = cfg.zones.find(z => z.id === placedZoneId);
+    const correctZone = cfg.zones.find(z => z.id === icon.answer);
+    const isCorrect = placedZoneId === icon.answer;
+    return `<div class="answer-item">
+      <img src="${icon.dataUrl}" alt="${icon.name}" />
+      <div class="ans-name">${icon.name}</div>
+      <div style="text-align:right;">
+        <div class="ans-placed">Placed: ${placedZone ? placedZone.name : 'Not placed'}</div>
+        <div style="font-size:11px;color:var(--muted);">Answer: ${correctZone ? correctZone.name : '?'}</div>
+        ${isCorrect ? '<span class="badge badge-success">&#10004; Match</span>' : (placedZoneId ? '<span class="badge badge-danger">&#10008; Wrong</span>' : '<span class="badge badge-neutral">Missing</span>')}
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('mark-modal-body').innerHTML = body;
+  document.getElementById('mark-modal').classList.remove('hidden');
+}
+function closeMarkModal() {
+  document.getElementById('mark-modal').classList.add('hidden');
+  markingKey = null;
+}
+async function markAttempt(result) {
+  if (!markingKey) return;
+  const data = await loadFromStorage(markingKey);
+  if (data) {
+    data.result = result;
+    await saveToStorage(markingKey, data);
+  }
+  closeMarkModal();
+  await loadAttempts();
+  toast('Marked as ' + result);
+}
+
+// =====================================================================
+// PLAY PAGE
+// =====================================================================
+async function initPlayPage() {
+  const cfg = await loadFromStorage('mapquiz-config');
+  if (!cfg || !cfg.isActive) {
+    document.getElementById('no-game-msg').style.display = 'flex';
+    document.getElementById('map-canvas').style.display = 'none';
+    document.getElementById('play-icons-list').innerHTML = '';
+    document.getElementById('play-logo-strip').style.display = 'none';
+    document.getElementById('player-form-area').style.display = 'none';
+    document.getElementById('submit-btn').style.display = 'none';
+    return;
+  }
+  STATE.gameConfig = cfg;
+  STATE.placements = {};
+
+  // Apply customization
+  const c = cfg.customization;
+  document.getElementById('play-wrapper').style.background = c.bg;
+  document.getElementById('play-header').style.background = c.header;
+  document.getElementById('play-sidebar').style.background = c.sidebar;
+  document.getElementById('play-title').style.color = c.text;
+  document.getElementById('play-instructions').style.color = c.text + '99';
+
+  document.getElementById('play-title').textContent = cfg.title;
+  document.getElementById('play-instructions').textContent = cfg.instructions;
+  document.getElementById('no-game-msg').style.display = 'none';
+  document.getElementById('map-canvas').style.display = 'inline-block';
+  document.getElementById('player-form-area').style.display = 'flex';
+  document.getElementById('submit-btn').style.display = '';
+
+  // Load map
+  const mapImg = document.getElementById('play-map-img');
+  mapImg.src = cfg.mapDataUrl;
+
+  // Render drop zones
+  mapImg.onload = renderPlayZones;
+  if (mapImg.complete) renderPlayZones();
+
+  // Render icons in sidebar
+  renderPlayIcons();
+
+  // Logos
+  if (cfg.logos && cfg.logos.length) {
+    const strip = document.getElementById('play-logo-strip');
+    strip.style.display = 'flex';
+    strip.innerHTML = cfg.logos.map(l => `<img src="${l.dataUrl}" class="logo-strip img" style="height:36px;object-fit:contain;" />`).join('');
+  }
+
+  // Timer
+  if (cfg.timerSeconds > 0) {
+    STATE.timeLeft = cfg.timerSeconds;
+    const timerEl = document.getElementById('play-timer');
+    timerEl.style.display = 'block';
+    clearInterval(STATE.timerInterval);
+    STATE.timerInterval = setInterval(() => {
+      STATE.timeLeft--;
+      const m = Math.floor(STATE.timeLeft / 60);
+      const s = STATE.timeLeft % 60;
+      timerEl.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+      if (STATE.timeLeft <= 0) { clearInterval(STATE.timerInterval); submitAttempt(); }
+    }, 1000);
+  }
+}
+
+function renderPlayZones() {
+  const canvas = document.getElementById('map-canvas');
+  const img = document.getElementById('play-map-img');
+  // Remove old zones
+  canvas.querySelectorAll('.drop-target').forEach(el => el.remove());
+
+  const cfg = STATE.gameConfig;
+  cfg.zones.forEach(zone => {
+    const el = document.createElement('div');
+    el.className = 'drop-target';
+    el.id = 'zone-' + zone.id;
+    el.dataset.zoneId = zone.id;
+    el.style.left = zone.x + '%';
+    el.style.top = zone.y + '%';
+    el.style.width = zone.w + '%';
+    el.style.height = zone.h + '%';
+    el.textContent = zone.name;
+
+    el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag-over'); });
+    el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+    el.addEventListener('drop', e => {
+      e.preventDefault();
+      el.classList.remove('drag-over');
+      const iconId = e.dataTransfer.getData('iconId');
+      if (!iconId) return;
+      // Remove icon from previous zone if any
+      const prevZoneId = STATE.placements[iconId];
+      if (prevZoneId) {
+        const prevZoneEl = document.getElementById('zone-' + prevZoneId);
+        if (prevZoneEl) { prevZoneEl.innerHTML = ''; prevZoneEl.textContent = cfg.zones.find(z=>z.id===prevZoneId)?.name || ''; prevZoneEl.classList.remove('placed'); }
+      }
+      // Place icon
+      const icon = cfg.icons.find(i => i.id === iconId);
+      el.innerHTML = `<img class="placed-icon" src="${icon.dataUrl}" alt="${icon.name}" title="${icon.name}" />`;
+      el.classList.add('placed');
+      STATE.placements[iconId] = zone.id;
+      // Mark sidebar icon as used
+      document.querySelectorAll('.drag-icon').forEach(d => {
+        if (d.dataset.iconId === iconId) d.classList.add('used');
+      });
+    });
+
+    // Touch support
+    el.addEventListener('touchstart', e => {}, { passive: true });
+
+    canvas.appendChild(el);
+  });
+}
+
+function renderPlayIcons() {
+  const list = document.getElementById('play-icons-list');
+  const cfg = STATE.gameConfig;
+  list.innerHTML = cfg.icons.map(icon =>
+    `<div class="drag-icon" draggable="true" data-icon-id="${icon.id}" id="drag-${icon.id}">
+      <img src="${icon.dataUrl}" alt="${icon.name}" />
+      <div class="drag-label">${icon.name}</div>
+    </div>`
+  ).join('');
+
+  list.querySelectorAll('.drag-icon').forEach(el => {
+    el.addEventListener('dragstart', e => {
+      e.dataTransfer.setData('iconId', el.dataset.iconId);
+      const ghost = document.getElementById('drag-ghost');
+      const img = el.querySelector('img');
+      ghost.src = img.src;
+      ghost.style.display = 'block';
+      e.dataTransfer.setDragImage(ghost, 30, 30);
+      STATE.dragIconId = el.dataset.iconId;
+    });
+    el.addEventListener('dragend', () => {
+      document.getElementById('drag-ghost').style.display = 'none';
+    });
+  });
+}
+
+// =====================================================================
+// SUBMIT ATTEMPT
+// =====================================================================
+async function submitAttempt() {
+  clearInterval(STATE.timerInterval);
+  const playerName = document.getElementById('player-name').value.trim() || 'Anonymous';
+  const cfg = STATE.gameConfig;
+  const attempt = {
+    playerName,
+    placements: STATE.placements,
+    submittedAt: new Date().toISOString(),
+    result: 'pending',
+    gameTitle: cfg.title,
+  };
+  const key = 'mapquiz-attempt-' + Date.now();
+  await saveToStorage(key, attempt);
+  STATE.currentAttemptId = key;
+
+  // Show results page
+  showResults(attempt, cfg);
+}
+function showResults(attempt, cfg) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('results-page').classList.add('active');
+  document.getElementById('nav-tabs').style.display = 'none';
+
+  const placed = Object.keys(attempt.placements).length;
+  const total = cfg.icons.length;
+  document.getElementById('res-score').textContent = `${placed}/${total}`;
+
+  const breakdown = cfg.icons.map(icon => {
+    const placedZoneId = attempt.placements[icon.id];
+    const placedZone = cfg.zones.find(z => z.id === placedZoneId);
+    return `<div class="answer-item">
+      <img src="${icon.dataUrl}" alt="${icon.name}" />
+      <div class="ans-name">${icon.name}</div>
+      <div style="text-align:right;">
+        <div class="ans-placed">${placedZone ? placedZone.name : 'Not placed'}</div>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('res-breakdown').innerHTML = breakdown;
+}
+function playAgain() {
+  STATE.placements = {};
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('play-page').classList.add('active');
+  document.getElementById('nav-tabs').style.display = 'flex';
+  initPlayPage();
+}
+function resetGame() {
+  if (!confirm('Reset all game data?')) return;
+  STATE.icons = []; STATE.zones = []; STATE.logos = []; STATE.mapDataUrl = null;
+  STATE.isActive = false; STATE.gameConfig = null;
+  renderIconsList(); renderZonesList(); renderLogosList();
+  document.getElementById('map-preview').style.display = 'none';
+  document.querySelector('#map-upload-zone .uz-icon').style.display = 'block';
+  document.querySelector('#map-upload-zone .uz-label').style.display = 'block';
+  toast('Game reset');
+}
+
+// =====================================================================
+// INIT
+// =====================================================================
+async function init() {
+  // Check if this is a player link
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('play') === '1') {
+    document.getElementById('nav-tabs').style.display = 'none';
+    switchMainPage('play');
+    return;
+  }
+
+  // Load existing config for admin
+  const cfg = await loadFromStorage('mapquiz-config');
+  if (cfg) {
+    STATE.gameConfig = cfg;
+    STATE.mapDataUrl = cfg.mapDataUrl;
+    STATE.icons = cfg.icons || [];
+    STATE.zones = cfg.zones || [];
+    STATE.logos = cfg.logos || [];
+    STATE.isActive = cfg.isActive || false;
+    STATE.customization = cfg.customization || STATE.customization;
+
+    // Restore UI
+    document.getElementById('game-title').value = cfg.title || '';
+    document.getElementById('game-instructions').value = cfg.instructions || '';
+    document.getElementById('timer-seconds').value = cfg.timerSeconds || 0;
+    if (cfg.mapDataUrl) {
+      const prev = document.getElementById('map-preview');
+      prev.src = cfg.mapDataUrl;
+      prev.style.display = 'block';
+      document.querySelector('#map-upload-zone .uz-icon').style.display = 'none';
+      document.querySelector('#map-upload-zone .uz-label').style.display = 'none';
+      document.getElementById('zone-editor-map').src = cfg.mapDataUrl;
+    }
+    if (cfg.customization) {
+      const c = cfg.customization;
+      document.getElementById('c-bg').value = c.bg || '#0e0e12';
+      document.getElementById('c-header').value = c.header || '#16161d';
+      document.getElementById('c-sidebar').value = c.sidebar || '#16161d';
+      document.getElementById('c-accent').value = c.accent || '#6c63ff';
+      document.getElementById('c-text').value = c.text || '#f0f0f8';
+      document.getElementById('font-heading').value = c.fontHeading || 'Syne';
+      document.getElementById('font-body').value = c.fontBody || 'DM Sans';
+    }
+    renderIconsList();
+    renderZonesList();
+    renderLogosList();
+    updateShareTab();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
